@@ -1,0 +1,46 @@
+# SoftAgent Report Recovery
+
+An agent buys a research report. The worker quits after the provider commits the purchase. What should the replacement worker do?
+
+**Inspect the existing receipt and report before handing the result to a downstream analyst.** A missing result is never an instruction to buy again. This is a one-order engineering demonstration with a synthetic provider, a fixed approval fixture and a simulated clock. No wallet, production data, live transaction or financial service is involved.
+
+## Run on a laptop
+
+Use Node.js 22+ and Python 3.10+. Run from the folder containing this file. No installation is needed for the exercise or tests.
+
+    python -B demo.py
+    node --test test.mjs
+    python -B -m unittest -v
+
+Look for a single commit, one handoff, zero additional purchases and eight held variants. The JSON stream marks the mode. The concurrent test launches eight purchase contenders and then eight recovery contenders. The adapter tests replace the remote service with a temporary directory and real local Node processes.
+
+## Why the storage boundary matters
+
+1. The fixture authorizes one operation for USD 12.50 and pins a report digest. The purchase worker publishes the simulated provider record and exits with code 75. Its caller cannot use a normal response to continue.
+2. A replacement process reads that record, checks the merchant, operation, tool, run and delivered bytes, then asks Verification Core to bind a fresh receipt to the amount, currency and transaction. Missing, malformed or mismatched evidence stops the workflow.
+3. A verified worker claims the local handoff marker. A second worker recognizes the trace and does not release the same report twice. The saved marker records a decision, not acknowledgement from an external consumer.
+4. The audit mutates copies in memory. A wrong transaction, amount, currency, stale receipt, wrong merchant, damaged report, missing receipt and unrelated run must all stop.
+
+The practical use case is a research agent resuming a paid report request after its process has vanished. The new work is the two-worker experiment, storage protocol, simulated interruption, decision viewer and fault tests. The [public Verification Core](https://github.com/minikwave/verification-core) supplies the actual verification functions. Its three unmodified JavaScript files, MIT notice and upstream blob IDs are in vendor/. There is no private runtime in this package.
+
+## Archil integration
+
+In Archil mode the controller creates one disposable sandbox and uploads only the allowlisted JavaScript, module metadata and license. The first worker writes into /opt/receipt-lab/order on the sandbox root disk. The controller stops the VM, starts the same sandbox again and launches a new worker. It does not re-upload the order or receipt. The fresh process must recover from storage after losing memory. The controller then performs the replay and negative checks before stopping and deleting that newly created sandbox. No existing sandbox is selected.
+
+The default demo uses separate local processes in one temporary directory. A LOCAL result cannot establish remote persistence. For an authorized live rehearsal, check service terms, quota, compute and storage charges first. Install archil==0.27.0 on the controller only and configure ARCHIL_API_KEY through your local secret manager. Never send the key to the sandbox or put it in a file for publication.
+
+    python -B demo.py --archil-one-new-sandbox
+
+This opt-in command may incur charges. The sandbox request is one virtual CPU, 1 GiB and a 600-second TTL. A TTL is not a spending guarantee. Confirm that the emitted name is removed in the console even after an interruption or API error. If cleanup or launch is uncertain, stop and inspect that sandbox before any retry. The adapter expects exclusive file creation and same-directory hard links. A failed storage operation is an unsuccessful exercise.
+
+[Sandbox lifecycle](https://docs.archil.com/compute/sandboxes/introduction) · [Pricing](https://archil.com/pricing)
+
+## View the event stream
+
+Optional Python Pillow and local TrueType fonts. Use a new output directory. With FFmpeg installed, append --ffmpeg ffmpeg to the viewer to record its panels.
+
+    python -B demo.py | python -B desk.py panels
+
+## Limits worth testing before production
+
+The trusted directory stands in for the provider and a durable decision record. The synthetic authority and expected digest are known ahead of time. A production integration would need an independently authenticated provider read, durable authorization and revocation checks, a real clock, per-operation storage, a transactional outbox and downstream acknowledgements. This exercise does not establish distributed exactly-once delivery, real settlement or resistance to a malicious storage owner.

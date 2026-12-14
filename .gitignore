@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.env*
+*.log
+*.jsonl
+*.mp4
+*.png
+qnx-out-*/
+*.exe
+*.o
+prior.json
+current.json
+sample.json
