@@ -4,6 +4,12 @@ An agent buys a research report. The worker quits after the provider commits the
 
 **Inspect the existing receipt and report before handing the result to a downstream analyst.** A missing result is never an instruction to buy again. This is a one-order engineering demonstration with a synthetic provider, a fixed approval fixture and a simulated clock. No wallet, production data, live transaction or financial service is involved.
 
+## Live sandbox result · December 14, 2026
+
+We ran the Node workers in a single Archil sandbox with one virtual CPU and 1 GiB of memory. The recorded run used the official Archil CLI to manage the VM and the same exercise and workers provided here. We stopped the VM, started it again and recovered from the root disk without restoring the receipt from the host. One simulated purchase produced one release and no repeat purchases. All eight altered examples were held. The sandbox was removed after verification.
+
+The video displays the recorded event stream in the project viewer. The remote infrastructure was real. The merchant, money and transaction were fixtures. The Python SDK path below is an alternative controller. Its lifecycle was tested against a local stand-in.
+
 ## Run on a laptop
 
 Use Node.js 22+ and Python 3.10+. Run from the folder containing this file. No installation is needed for the exercise or tests.
