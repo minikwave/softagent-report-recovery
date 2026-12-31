@@ -4,7 +4,35 @@ An agent buys a research report. The worker quits after the provider commits the
 
 **Inspect the existing receipt and report before handing the result to a downstream analyst.** A missing result is never an instruction to buy again. This is a one-order engineering demonstration with a synthetic provider, a fixed approval fixture and a simulated clock. No wallet, production data, live transaction or financial service is involved.
 
-## Live sandbox result · December 14, 2026
+**What this proves:** a replacement worker can recover a paid report from the
+existing receipt and report after its predecessor vanished, with one simulated
+purchase, one release and no repeat purchase. Everything is synthetic.
+
+**Runtime:** Node.js 22+ and Python 3.10+. No installation is needed.
+
+**Quick start (from the folder containing this file):**
+
+```bash
+python -B demo.py          # the local exercise: one commit, one handoff, eight held variants
+node --test test.mjs       # adapter and recovery checks
+python -B -m unittest -v   # controller tests against a local stand-in
+```
+
+## Where this sits: the three layers
+
+| Layer | What it decides | Public artifact |
+|---|---|---|
+| 1 · **SoftAgent** | intent → policy → approval → execution → verification; `UNKNOWN` / `HOLD` goes to a person, only a pass runs once | **this repository** and `softagent-examples` |
+| 2 · **SoftLedger** | limits, budget reservation, idempotent kill switch, ledger, reconciliation — and the neutral verification core | `softledger-verify` |
+| 3 · **PayChain v2** | the settlement rail and the shared receipt envelope (`x402 · MPP · A2A · UCP`); on top sits **SoftCard**, the corporate card for AI agents | `paychain-receipt-adapter` |
+
+**SoftAccess** is the browser review surface that picks which verification a
+developer session may run and blocks paid fallback. This repository is a layer
+1 (SoftAgent) example: it holds the recovery decision and delegates every check
+to the public Verification Core vendored in `vendor/`. It holds no key, wallet,
+private SoftAgent runtime or customer data.
+
+## Live sandbox result — recorded snapshot, December 14, 2026
 
 We ran the Node workers in a single Archil sandbox with one virtual CPU and 1 GiB of memory. The recorded run used the official Archil CLI to manage the VM and the same exercise and workers provided here. We stopped the VM, started it again and recovered from the root disk without restoring the receipt from the host. One simulated purchase produced one release and no repeat purchases. All eight altered examples were held. The sandbox was removed after verification.
 
@@ -27,7 +55,31 @@ Look for a single commit, one handoff, zero additional purchases and eight held 
 3. A verified worker claims the local handoff marker. A second worker recognizes the trace and does not release the same report twice. The saved marker records a decision, not acknowledgement from an external consumer.
 4. The audit mutates copies in memory. A wrong transaction, amount, currency, stale receipt, wrong merchant, damaged report, missing receipt and unrelated run must all stop.
 
-The practical use case is a research agent resuming a paid report request after its process has vanished. The new work is the two-worker experiment, storage protocol, simulated interruption, decision viewer and fault tests. The [public Verification Core](https://github.com/minikwave/verification-core) supplies the actual verification functions. Its three unmodified JavaScript files, MIT notice and upstream blob IDs are in vendor/. There is no private runtime in this package.
+The practical use case is a research agent resuming a paid report request after its process has vanished. The new work is the two-worker experiment, storage protocol, simulated interruption, decision viewer and fault tests. The [public Verification Core](https://github.com/minikwave/verification-core) supplies the actual verification functions. Its three unmodified JavaScript files, MIT notice and upstream blob IDs are in `vendor/` (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)). There is no private runtime in this package.
+
+## Standards the pattern follows
+
+The checks are the same rules the chain-agnostic
+[`@softledgers/verify`](https://github.com/minikwave/softledger-verify) core
+implements as standalone functions. This repository vendors an older
+Verification Core snapshot (December 14, 2026) and does not import the npm
+package, so the table names the rule rather than a module call.
+
+| Pattern here | Standard / module it mirrors |
+|---|---|
+| Missing, malformed or mismatched evidence stops the workflow with `HOLD` | WIMSE receiver verdict (`wimse-receiver-verdict`): absent or unknown evidence is `NOT_EVALUABLE` — neither an allow nor a final refusal |
+| An expired proof stops the workflow and is listed separately from a wrong amount | `STALE` is its own state, not a refusal on the merits; the proof must be re-obtained |
+| One purchase, one release: a second worker recognises the trace and does not release the same report twice | WIMSE attempt receipts (`wimse-attempt`): one attempt, one use, one effect; a retry returns the stored record |
+| The saved handoff records a decision, not an acknowledgement from an external consumer | SoftLedger finality (`softledger-finality`): a recorded decision is distinct from downstream acknowledgement |
+| A transaction is bound to amount, currency, merchant and operation before it counts | x402 Settlement Reference §5.3.3 (`x402-settlement`): exact comparison, no normalization; MPP expected-recipient binding (`mpp-binding`) |
+
+## Boundary and license
+
+This repository is a one-order engineering demonstration. The merchant, money
+and transaction are fixtures; the production gaps are in "Limits worth testing
+before production" below. No license file covers this repository's own code
+yet — reuse terms await the maintainer's license decision. The vendored
+Verification Core files keep their own MIT notice (`vendor/LICENSE`).
 
 ## Archil integration
 
