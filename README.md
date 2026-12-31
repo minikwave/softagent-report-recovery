@@ -77,8 +77,8 @@ package, so the table names the rule rather than a module call.
 
 This repository is a one-order engineering demonstration. The merchant, money
 and transaction are fixtures; the production gaps are in "Limits worth testing
-before production" below. No license file covers this repository's own code
-yet — reuse terms await the maintainer's license decision. The vendored
+before production" below. The repository's own code is licensed under
+Apache-2.0 (see [`LICENSE`](LICENSE)). The vendored
 Verification Core files keep their own MIT notice (`vendor/LICENSE`).
 
 ## Archil integration
